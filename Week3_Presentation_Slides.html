@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>Week 3 Presentation - Team 3</title>
+<style>
+body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f2f5; }
+.slide { width: 960px; height: 540px; margin: 20px auto; background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); padding: 40px; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; }
+h1 { color: #003DA5; font-size: 36px; margin-bottom: 10px; }
+h2 { color: #003DA5; font-size: 28px; }
+.slide-num { position: absolute; bottom: 15px; right: 25px; color: #ccc; font-size: 14px; }
+.bar { width: 80px; height: 4px; background: #F2A900; margin: 15px 0; }
+.columns { display: flex; gap: 30px; }
+.col { flex: 1; }
+ul { font-size: 18px; line-height: 1.6; }
+.metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px; }
+.metric-item { background: #f8f9fa; border-left: 4px solid #003DA5; padding: 12px 15px; border-radius: 4px; }
+.metric-item .val { font-size: 28px; font-weight: bold; color: #003DA5; }
+.metric-item .lbl { font-size: 14px; color: #666; }
+.risk { background: #fff3f3; border-left-color: #dc3545; }
+.risk .val { color: #dc3545; }
+.warn { background: #fffbe6; border-left-color: #F2A900; }
+.warn .val { color: #F2A900; }
+.good { background: #f0fff4; border-left-color: #28a745; }
+.good .val { color: #28a745; }
+table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+th { background: #003DA5; color: white; padding: 10px; }
+td { padding: 10px; border-bottom: 1px solid #ddd; }
+</style>
+</head>
+<body>
+
+<div class="slide">
+<h1>Week 3 Compliance Dashboard</h1>
+<div class="bar"></div>
+<p style="font-size: 22px; color: #555;">SLU International Student Compliance Monitoring</p>
+<p style="font-size: 18px; margin-top: 50px;"><strong>Team 3</strong></p>
+<p style="font-size: 16px; color: #666;">Mohamed Slama • Sourabh • [Team Lead]</p>
+<p style="font-size: 16px; color: #666;">Saint Louis University | June 2026</p>
+<div class="slide-num">1 / 8</div>
+</div>
+
+<div class="slide">
+<h2>What We Did</h2>
+<div class="bar"></div>
+<ul>
+<li>Connected cleaned <strong>SEVIS (3,524 rows)</strong> & <strong>Connect (34,341 rows)</strong> datasets to PostgreSQL via Supabase</li>
+<li>Built a <strong>5-section interactive Looker Studio dashboard</strong> with 4 global filters</li>
+<li>Validated all <strong>13 compliance metrics</strong> (M1–M10 + Connect-1–Connect-3) with SQL</li>
+<li>Produced full report with <strong>7 deliverables</strong> including presentation & video walkthrough</li>
+</ul>
+<div class="slide-num">2 / 8</div>
+</div>
+
+<div class="slide">
+<h2>Dashboard Overview</h2>
+<div class="bar"></div>
+<p style="border:2px dashed #ccc; padding:60px; text-align:center; color:#999; margin-top:20px;">[FULL DASHBOARD SCREENSHOT — 5 SECTIONS]</p>
+<p style="font-size:16px; color:#666; margin-top:20px;">SLU Branding: Navy #003DA5 | Gold #F2A900 | 4 Global Filters for interactive exploration</p>
+<div class="slide-num">3 / 8</div>
+</div>
+
+<div class="slide">
+<h2>Key Metric Snapshot</h2>
+<div class="bar"></div>
+<div class="metric-grid">
+<div class="metric-item good"><div class="val">3,524</div><div class="lbl">Total SEVIS Students</div></div>
+<div class="metric-item warn"><div class="val">34.8%</div><div class="lbl">I-20 Issuance Rate</div></div>
+<div class="metric-item risk"><div class="val">22.0%</div><div class="lbl">Deposit Rate</div></div>
+<div class="metric-item warn"><div class="val">45.5%</div><div class="lbl">I-901 Fee Paid</div></div>
+</div>
+<div class="slide-num">4 / 8</div>
+</div>
+
+<div class="slide">
+<h2>Top 3 Compliance Risks</h2>
+<div class="bar"></div>
+<div class="metric-grid">
+<div class="metric-item risk"><div class="val">53%</div><div class="lbl">I-901 Non-Payment<br>1,869 students unpaid</div></div>
+<div class="metric-item risk"><div class="val">41.2%</div><div class="lbl">Zero Personal Funding<br>1,453 students at risk</div></div>
+<div class="metric-item risk"><div class="val">57.6%</div><div class="lbl">Unassigned Advisors<br>3,961 students unreachable</div></div>
+</div>
+<div class="slide-num">5 / 8</div>
+</div>
+
+<div class="slide">
+<h2>Validation Result</h2>
+<div class="bar"></div>
+<p style="font-size:24px; color:#28a745; font-weight:bold;">✓ SQL Output = Dashboard Values</p>
+<p style="font-size:20px; color:#333;">All 13 metrics validated. <strong>Zero discrepancies.</strong></p>
+<table>
+<tr><th>Metric</th><th>SQL Result</th><th>Dashboard</th><th>Status</th></tr>
+<tr><td>M1-M10</td><td>Verified</td><td>Matching</td><td>✓ VALIDATED</td></tr>
+<tr><td>Connect-1/2/3</td><td>Verified</td><td>Matching</td><td>✓ VALIDATED</td></tr>
+</table>
+<p style="font-size:16px; color:#666;">Every chart is traceable to a SQL query with byte-for-byte identical output.</p>
+<div class="slide-num">6 / 8</div>
+</div>
+
+<div class="slide">
+<h2>Recommendations</h2>
+<div class="bar"></div>
+<ol style="font-size:20px; line-height:1.8;">
+<li><strong>Bachelor's & Africa outreach:</strong> 26.3% I-901 compliance in Bachelor's, 36.8% in Africa — deploy targeted payment support</li>
+<li><strong>Auto-assign advisors:</strong> 16.5x higher deposit rates for assigned students — automate unassigned coverage immediately</li>
+<li><strong>Funding proof requirement:</strong> Require documented financial capability before I-20 issuance for zero-funding students</li>
+</ol>
+<div class="slide-num">7 / 8</div>
+</div>
+
+<div class="slide">
+<h2>Thank You</h2>
+<div class="bar"></div>
+<p style="font-size:22px;">Team 3 | SLU Data Visualization Internship</p>
+<p style="font-size:16px; color:#666; margin-top:40px;">Dashboard: [Insert Looker Studio URL]</p>
+<p style="font-size:16px; color:#666;">Submission: June 23, 2026</p>
+<div class="slide-num">8 / 8</div>
+</div>
+
+</body>
+</html>

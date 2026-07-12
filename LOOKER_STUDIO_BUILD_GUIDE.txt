@@ -1,0 +1,279 @@
+=================================================================
+LOOKER STUDIO DASHBOARD - COMPLETE BUILD GUIDE
+=================================================================
+Week 3 | Team 3 | SLU Compliance Dashboard
+=================================================================
+
+== PART 1: CONNECT LOOKER STUDIO TO SUPABASE ==
+
+1. Go to https://lookerstudio.google.com
+2. Click + Create -> Data Source -> PostgreSQL
+3. Enter these connection details:
+   - Host: db.ynrwbezrioihpusfnzfw.supabase.co
+   - Port: 6543
+   - Database: postgres
+   - Username: postgres
+   - Password: Guaroche123*
+   - SSL: ✓ Enable (toggle ON)
+4. Click "Authenticate" then "Connect"
+5. You'll see a list of tables. Select "connect_data" and "SEVIS"
+6. Click "Add to Report"
+
+== PART 2: CREATE THE REPORT STRUCTURE ==
+
+1. After data source is added, Looker Studio opens a blank report
+2. Set the Canvas:
+   - Click Canvas tab (right sidebar) -> Size: 960 x 2000 px (tall for 5 sections)
+   - Background: White
+3. Add 4 GLOBAL FILTERS at the top:
+   - Click Add a Filter -> Create Filter
+   - Filter 1: "Country" - Field: country_of_citizenship, Type: Multi-select dropdown
+   - Filter 2: "Education Level" - Field: Education_Level, Type: Checkbox group
+   - Filter 3: "Program Intake" - Field: program_start_date, Type: Date range
+   - Filter 4: "I-20 Status" - Field: i20_status, Type: Dropdown (Yes/No/All)
+4. Apply filters to ALL charts: click each filter -> Apply to -> All pages
+
+== PART 3: CUSTOM SQL QUERIES FOR EACH CHART ==
+
+For charts that need data from BOTH tables, you'll need a Custom Query data source.
+Click: Add Data -> Custom Query (PostgreSQL) -> paste the SQL below.
+
+=== SECTION 1: High-Level Compliance Overview (4 Scorecards) ===
+
+Chart 1A - Total Students (Scorecard)
+  Data: Use "SEVIS" table directly
+  Metric: COUNT(sevis_id) -> Show as: 3,524
+  Style: Font 36pt bold, navy blue #003DA5
+
+Chart 1B - I-20 Issuance Rate (Scorecard)
+  Use a custom query:
+  SELECT 
+    COUNT(CASE WHEN i20_status = 'Yes' THEN 1 END) * 100.0 / COUNT(*) AS i20_rate_pct
+  FROM connect_data
+  -> Show as: 34.8%
+
+Chart 1C - Deposit Rate (Scorecard)
+  Custom query:
+  SELECT 
+    COUNT(CASE WHEN deposit_status = 'Yes' THEN 1 END) * 100.0 / COUNT(*) AS deposit_rate_pct
+  FROM connect_data
+  -> Show as: 22.0%
+
+Chart 1D - I-901 Fee Paid Rate (Scorecard)
+  Custom query:
+  SELECT 
+    COUNT(CASE WHEN I_901_Transaction_Type = 'Payment' THEN 1 END) * 100.0 / COUNT(*) AS fee_paid_pct
+  FROM "SEVIS"
+  -> Show as: 45.5%
+
+COLOR CODING for scorecards:
+  - Green (#28a745) border if value > 50%
+  - Amber (#F2A900) border if 25-50%
+  - Red (#dc3545) border if < 25%
+
+=== SECTION 2: Eligibility Breakdown ===
+
+Chart 2A - Gender Distribution (Donut)
+  Custom query:
+  SELECT gender, COUNT(*) AS students
+  FROM "SEVIS"
+  GROUP BY gender
+
+  Chart type: Donut chart
+  Dimension: gender
+  Metric: students
+  Colors: Blue #003DA5, Gold #F2A900
+  Show data labels: 66% Male, 34% Female
+
+Chart 2B - Education Level (Horizontal Bar)
+  Custom query:
+  SELECT Education_Level, COUNT(*) AS students
+  FROM "SEVIS"
+  GROUP BY Education_Level
+  ORDER BY students DESC
+
+  Chart type: Bar chart (horizontal)
+  Dimension: Education_Level
+  Metric: students
+  Show data labels on bars (count and %)
+
+Chart 2C - Top 15 Countries (Horizontal Bar)
+  Custom query:
+  SELECT country_of_citizenship, COUNT(*) AS students,
+         ROUND(COUNT(*) * 100.0 / SUM(COUNT(*)) OVER(), 1) AS pct
+  FROM "SEVIS"
+  GROUP BY country_of_citizenship
+  ORDER BY students DESC
+  LIMIT 15
+
+  Chart type: Horizontal bar
+  Dimension: country_of_citizenship
+  Metric: students
+  Highlight India bar in Gold #F2A900
+
+=== SECTION 3: Document Compliance Monitoring ===
+
+Chart 3A - Deposit vs I-20 Rates (Grouped Bar)
+  Custom query:
+  SELECT 'Overall' AS category,
+         COUNT(CASE WHEN deposit_status = 'Yes' THEN 1 END) * 100.0 / COUNT(*) AS deposit_rate,
+         COUNT(CASE WHEN i20_status = 'Yes' THEN 1 END) * 100.0 / COUNT(*) AS i20_rate
+  FROM connect_data
+
+  In Looker Studio, unpivot this so Deposit and I-20 are separate bars.
+  Or use this format instead:
+  SELECT 'Deposit Rate' AS metric, 
+         COUNT(CASE WHEN deposit_status='Yes' THEN 1 END)*100.0/COUNT(*) AS value
+  FROM connect_data
+  UNION ALL
+  SELECT 'I-20 Rate', 
+         COUNT(CASE WHEN i20_status='Yes' THEN 1 END)*100.0/COUNT(*)
+  FROM connect_data
+
+Chart 3B - Intake Trend by Semester (Line Chart)
+  Custom query:
+  SELECT DATE_TRUNC('quarter', program_start_date) AS intake_period,
+         COUNT(*) AS students
+  FROM "SEVIS"
+  WHERE program_start_date IS NOT NULL
+  GROUP BY intake_period
+  ORDER BY intake_period
+
+  Chart type: Time series line chart
+  Dimension: intake_period (Date)
+  Metric: students
+  Line color: Navy #003DA5
+
+Chart 3C - Assigned vs Unassigned (Stacked Bar)
+  Custom query:
+  SELECT 'Records' AS category,
+         COUNT(CASE WHEN assigned IS NOT NULL AND assigned != 'NULL' THEN 1 END) AS assigned,
+         COUNT(CASE WHEN assigned IS NULL OR assigned = 'NULL' THEN 1 END) AS unassigned
+  FROM connect_data
+
+  Chart type: Stacked bar (100%)
+  Colors: Green for assigned, Red for unassigned
+
+=== SECTION 4: Government Fee Payment Tracking ===
+
+Chart 4A - I-901 Payment Status (Donut)
+  Custom query:
+  SELECT CASE WHEN I_901_Transaction_Type = 'Payment' THEN 'Paid' ELSE 'Not Paid' END AS status,
+         COUNT(*) AS students
+  FROM "SEVIS"
+  GROUP BY status
+
+  Chart type: Donut
+  Colors: Paid = Green #28a745, Not Paid = Red #dc3545
+  Show: 45.5% / 53.0% labels
+
+Chart 4B - Fee Rate by Education Level (Horizontal Bar)
+  Custom query:
+  SELECT Education_Level,
+         COUNT(CASE WHEN I_901_Transaction_Type = 'Payment' THEN 1 END) * 100.0 / COUNT(*) AS payment_rate,
+         COUNT(*) AS total
+  FROM "SEVIS"
+  GROUP BY Education_Level
+  ORDER BY payment_rate DESC
+
+  Chart type: Horizontal bar
+  Dimension: Education_Level
+  Metric: payment_rate
+  Show data labels with percentages
+
+Chart 4C - Fee Rate by Region (Horizontal Bar)
+  Custom query:
+  SELECT CASE 
+    WHEN country_of_citizenship IN ('India','Nepal','Bangladesh','Sri Lanka','Pakistan') THEN 'South Asia'
+    WHEN country_of_citizenship IN ('Ghana','Nigeria','Kenya','Ethiopia','Cameroon','Zimbabwe','Uganda','Ivory Coast','Rwanda','Tanzania','Liberia','Burundi','Sierra Leone','Congo','Somalia','South Africa') THEN 'Africa'
+    WHEN country_of_citizenship IN ('China','Vietnam','South Korea','Japan','Myanmar','Thailand','Indonesia') THEN 'East Asia'
+    WHEN country_of_citizenship IN ('Saudi Arabia','Oman','Kuwait','Jordan','Turkey','Qatar','Bahrain','Lebanon') THEN 'Middle East'
+    WHEN country_of_citizenship IN ('UK','France','Germany','Spain','Italy','Portugal','Netherlands','Sweden') THEN 'Europe'
+    WHEN country_of_citizenship IN ('Brazil','Mexico','Colombia','Peru','Argentina','Chile','Ecuador') THEN 'Americas'
+    ELSE 'Other'
+  END AS region,
+  COUNT(CASE WHEN I_901_Transaction_Type = 'Payment' THEN 1 END) * 100.0 / COUNT(*) AS payment_rate
+  FROM "SEVIS"
+  GROUP BY region
+  ORDER BY payment_rate DESC
+
+  Chart type: Horizontal bar
+  Dimension: region
+  Metric: payment_rate
+
+=== SECTION 5: Regional & Risk Insights ===
+
+Chart 5A - Top 10 Fields of Study (Bar)
+  Custom query:
+  SELECT major_1_description AS major, COUNT(*) AS students
+  FROM "SEVIS"
+  WHERE major_1_description IS NOT NULL AND major_1_description != 'NULL'
+  GROUP BY major_1_description
+  ORDER BY students DESC
+  LIMIT 10
+
+  Chart type: Horizontal bar
+  Dimension: major
+  Metric: students
+  Color: Navy #003DA5 with gold highlight on top result
+
+Chart 5B - Funding Level Distribution (Stacked Bar)
+  Custom query:
+  SELECT CASE
+    WHEN (COALESCE(CAST(NULLIF(Student_Personal_Funds, 'NULL') AS DECIMAL),0) = 0 AND
+          COALESCE(CAST(NULLIF(Funds_From_This_School, 'NULL') AS DECIMAL),0) = 0 AND
+          COALESCE(CAST(NULLIF(Funds_From_Other_Sources, 'NULL') AS DECIMAL),0) = 0) THEN 'Zero Funding'
+    WHEN (COALESCE(CAST(NULLIF(Student_Personal_Funds, 'NULL') AS DECIMAL),0) + 
+          COALESCE(CAST(NULLIF(Funds_From_This_School, 'NULL') AS DECIMAL),0) + 
+          COALESCE(CAST(NULLIF(Funds_From_Other_Sources, 'NULL') AS DECIMAL),0)) < 20000 THEN 'Under $20K'
+    ELSE '$20K+'
+  END AS funding_level,
+  COUNT(*) AS students
+  FROM "SEVIS"
+  GROUP BY funding_level
+  ORDER BY students DESC
+
+  Chart type: Stacked bar or Pie
+  Colors: Red for Zero, Amber for Under $20K, Green for $20K+
+
+== PART 4: BRANDING & STYLING ==
+
+Theme Colors:
+  - Primary: Navy Blue #003DA5 (headers, borders, table headers)
+  - Secondary: Gold #F2A900 (highlights, accents)
+  - Background: White #FFFFFF
+  - Section backgrounds: Light gray #F8F9FA
+
+Styling each chart:
+  1. Click the chart -> Style tab (right sidebar)
+  2. Set font sizes:
+     - Header: 16pt bold
+     - Data labels: 12pt
+     - Axis labels: 11pt
+  3. Add title bar to each chart section with navy background
+
+Section Headers:
+  Add Text boxes above each section:
+  - "SECTION 1: High-Level Compliance Overview" (Navy, 14pt bold)
+  - "SECTION 2: Eligibility Breakdown"
+  - "SECTION 3: Document Compliance Monitoring"
+  - "SECTION 4: Government Fee Payment Tracking"
+  - "SECTION 5: Regional & Risk Insights"
+
+== PART 5: SHARING ==
+
+1. Click "Share" (top-right)
+2. Click "Manage access" -> "Anyone with the link" -> Viewer
+3. Copy the URL
+4. Paste into Week3_Report_Content.html (replace [YOUR-REPORT-ID])
+5. Paste into Week3_Presentation_Slides.html
+
+== PART 6: TAKING SCREENSHOTS ==
+
+After dashboard is built, take screenshots:
+  - Full dashboard (zoom to 75% for full view)
+  - Each section individually
+  - Save as: dashboard_full.png, section1.png, etc.
+  - Insert into the report HTML where [SCREENSHOT] placeholders are
+
+=================================================================
